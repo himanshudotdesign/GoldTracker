@@ -110,6 +110,7 @@
   }
   .tab .swatch{
     width:7px;height:7px;border-radius:50%;flex-shrink:0;
+    border:1px solid rgba(0,0,0,0.35);
   }
   .tab:hover{color:var(--text);border-color:var(--text-faint);}
   .tab.active{color:var(--bg);font-weight:600;}
@@ -289,13 +290,13 @@
   @media (max-width:640px){
     body{padding:14px 12px 30px;}
     .brand{margin-bottom:16px;padding-bottom:12px;}
-    .tabs{gap:5px;}
-    .tab{padding:6px 10px;font-size:10px;}
+    .tabs{gap:5px;flex-wrap:nowrap;}
+    .tab{padding:8px 6px;font-size:10px;flex:1 1 0;justify-content:center;}
     .ticker-row{gap:8px;}
     .conversions{grid-template-columns:1fr 1fr;}
     .conv-cell:last-child{grid-column:1/-1;}
-    .controls{gap:8px;}
-    .field{min-width:100px;}
+    .controls{gap:10px;flex-direction:column;}
+    .field{min-width:100%;width:100%;}
   }
 
   /* Small phones */
