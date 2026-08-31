@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spot — Live Gold Price</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0a08;
+    --panel:#15130f;
+    --panel-hi:#1c1a14;
+    --border:#2a2620;
+    --gold:#c9a961;
+    --gold-bright:#f1d489;
+    --text:#eae4d6;
+    --text-dim:#8c8672;
+    --text-faint:#5c5749;
+    --up:#87ab7e;
+    --down:#c17b6a;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, rgba(201,169,97,0.08), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding:28px 16px 40px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:640px;margin:0 auto;}
+
+  /* header */
+  .brand{
+    display:flex;align-items:baseline;justify-content:space-between;
+    margin-bottom:22px;
+    padding-bottom:16px;
+    border-bottom:1px solid var(--border);
+  }
+  .brand-mark{display:flex;align-items:baseline;gap:10px;}
+  .brand-mark .glyph{
+    font-family:'Fraunces',serif;font-weight:600;font-size:22px;
+    color:var(--gold-bright);
+    border:1px solid var(--gold);
+    width:32px;height:32px;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:3px;
+    font-style:italic;
+  }
+  .brand-mark h1{
+    font-family:'Fraunces',serif;font-weight:500;font-style:italic;
+    font-size:21px;margin:0;color:var(--text);letter-spacing:0.2px;
+  }
+  .brand-mark span.sub{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-faint);
+    letter-spacing:1.5px;text-transform:uppercase;display:block;margin-top:1px;
+  }
+  .live{
+    display:flex;align-items:center;gap:6px;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-dim);
+    letter-spacing:0.5px;
+  }
+  .live .dot{
+    width:7px;height:7px;border-radius:50%;background:var(--up);
+    box-shadow:0 0 0 0 rgba(135,171,126,0.6);
+    animation:pulse 2.2s infinite;
+  }
+  .live.stale .dot{background:var(--text-faint);animation:none;}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(135,171,126,0.45);}
+    70%{box-shadow:0 0 0 7px rgba(135,171,126,0);}
+    100%{box-shadow:0 0 0 0 rgba(135,171,126,0);}
+  }
+
+  /* metal tabs */
+  .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+  .tab{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.5px;
+    color:var(--text-dim);background:var(--panel);border:1px solid var(--border);
+    padding:7px 12px;border-radius:3px;cursor:pointer;user-select:none;
+    transition:all .15s ease;
+  }
+  .tab:hover{color:var(--text);border-color:var(--text-faint);}
+  .tab.active{color:var(--bg);background:var(--gold);border-color:var(--gold);font-weight:600;}
+
+  /* main board */
+  .board{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:28px 24px 22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .board::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity:0.6;
+  }
+  .board-top{
+    display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;
+  }
+  .metal-name{
+    font-family:'Fraunces',serif;font-style:italic;font-size:15px;color:var(--text-dim);
+  }
+  .updated{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-faint);
+    text-align:right;line-height:1.5;
+  }
+
+  .ticker-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+  .price-flip{perspective:600px;}
+  .price-flip .price-inner{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:52px;font-weight:600;
+    letter-spacing:-1px;
+    color:var(--gold-bright);
+    font-variant-numeric:tabular-nums;
+    transform-origin:center;
+    transition:color .5s ease;
+  }
+  .price-flip.flash-up .price-inner{animation:flipboard .5s ease; color:var(--up);}
+  .price-flip.flash-down .price-inner{animation:flipboard .5s ease; color:var(--down);}
+  @keyframes flipboard{
+    0%{transform:rotateX(0deg);}
+    45%{transform:rotateX(90deg);}
+    55%{transform:rotateX(90deg);}
+    100%{transform:rotateX(0deg);}
+  }
+  .ccy-symbol{font-family:'IBM Plex Mono',monospace;font-size:28px;color:var(--gold);font-weight:500;}
+  .change-badge{
+    font-family:'IBM Plex Mono',monospace;font-size:13px;padding:3px 8px;border-radius:3px;
+    background:var(--panel-hi);color:var(--text-dim);border:1px solid var(--border);
+  }
+  .change-badge.up{color:var(--up);border-color:rgba(135,171,126,0.35);}
+  .change-badge.down{color:var(--down);border-color:rgba(193,123,106,0.35);}
+
+  .unit-label{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-faint);
+    margin-top:2px;letter-spacing:0.5px;text-transform:uppercase;
+  }
+
+  /* sparkline */
+  .spark-wrap{margin-top:18px;height:64px;position:relative;}
+  .spark-wrap svg{width:100%;height:100%;overflow:visible;}
+  .spark-range{
+    display:flex;justify-content:space-between;
+    font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text-faint);
+    margin-top:4px;
+  }
+
+  /* conversions */
+  .conversions{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+    margin-top:20px;background:var(--border);border-radius:4px;overflow:hidden;
+  }
+  .conv-cell{
+    background:var(--panel-hi);padding:12px 10px;text-align:center;
+  }
+  .conv-cell .k{
+    font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-faint);
+    text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;
+  }
+  .conv-cell .v{
+    font-family:'IBM Plex Mono',monospace;font-size:14.5px;color:var(--text);
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* controls */
+  .controls{
+    display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;
+  }
+  .field{flex:1;min-width:120px;}
+  .field label{
+    display:block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text-faint);
+    text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;
+  }
+  select{
+    width:100%;
+    background:var(--panel);border:1px solid var(--border);color:var(--text);
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;
+    padding:8px 10px;border-radius:3px;cursor:pointer;
+    appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0L5 6L10 0' fill='none' stroke='%238c8672'/></svg>");
+    background-repeat:no-repeat;background-position:right 10px center;
+  }
+  select:focus{outline:2px solid var(--gold);outline-offset:1px;}
+
+  .footer{
+    margin-top:18px;text-align:center;
+    font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-faint);
+    line-height:1.7;
+  }
+  .footer a{color:var(--text-dim);}
+
+  .error-banner{
+    background:rgba(193,123,106,0.1);border:1px solid rgba(193,123,106,0.3);
+    color:var(--down);font-family:'IBM Plex Mono',monospace;font-size:11.5px;
+    padding:10px 12px;border-radius:4px;margin-bottom:14px;display:none;
+  }
+
+  @media (max-width:420px){
+    .price-flip .price-inner{font-size:38px;}
+    .ccy-symbol{font-size:22px;}
+    .conversions{grid-template-columns:1fr 1fr;}
+    .conv-cell:last-child{grid-column:1/-1;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .price-flip.flash-up .price-inner, .price-flip.flash-down .price-inner{animation:none;}
+    .live .dot{animation:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <div class="brand-mark">
+      <div class="glyph">Au</div>
+      <div>
+        <h1>Spot</h1>
+        <span class="sub">Precious metals ledger</span>
+      </div>
+    </div>
+    <div class="live" id="liveIndicator">
+      <span class="dot"></span>
+      <span id="liveText">live</span>
+    </div>
+  </div>
+
+  <div class="tabs" id="metalTabs"></div>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <div class="board">
+    <div class="board-top">
+      <div class="metal-name" id="metalName">Gold</div>
+      <div class="updated" id="updatedText">—</div>
+    </div>
+
+    <div class="ticker-row">
+      <span class="ccy-symbol" id="ccySymbol">$</span>
+      <div class="price-flip" id="priceFlip"><span class="price-inner" id="priceValue">—</span></div>
+      <span class="change-badge" id="changeBadge">session —</span>
+    </div>
+    <div class="unit-label" id="unitLabel">per troy ounce</div>
+
+    <div class="spark-wrap">
+      <svg id="sparkSvg" viewBox="0 0 300 64" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="spark-range">
+      <span id="sparkLow">low —</span>
+      <span id="sparkHigh">high —</span>
+    </div>
+
+    <div class="conversions" id="conversions"></div>
+  </div>
+
+  <div class="controls">
+    <div class="field">
+      <label for="currencySelect">Currency</label>
+      <select id="currencySelect"></select>
+    </div>
+    <div class="field">
+      <label for="unitSelect">Unit</label>
+      <select id="unitSelect">
+        <option value="oz">Troy ounce</option>
+        <option value="g">Gram</option>
+        <option value="g10">10 grams</option>
+        <option value="tola">Tola (11.6638g)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="footer">
+    Prices via gold-api.com · refreshes every 30s<br>
+    Session chart resets on reload · not for trading decisions
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const METALS = [
+    {symbol:'XAU', name:'Gold'},
+    {symbol:'XAG', name:'Silver'},
+    {symbol:'XPT', name:'Platinum'},
+    {symbol:'XPD', name:'Palladium'},
+  ];
+  const CURRENCIES = [
+    {code:'INR', symbol:'₹'},
+    {code:'USD', symbol:'$'},
+    {code:'EUR', symbol:'€'},
+    {code:'GBP', symbol:'£'},
+    {code:'AUD', symbol:'A$'},
+    {code:'CAD', symbol:'CA$'},
+    {code:'JPY', symbol:'¥'},
+    {code:'CHF', symbol:'Fr'},
+    {code:'SGD', symbol:'S$'},
+  ];
+  const GRAMS_PER_OZ = 31.1034768;
+  const GRAMS_PER_TOLA = 11.6638;
+  const UNIT_LABELS = {oz:'per troy ounce', g:'per gram', g10:'per 10 grams', tola:'per tola (11.6638g)'};
+
+  let state = {
+    metal: 'XAU',
+    currency: 'INR',
+    unit: 'g10',
+    history: [],       // {t, pricePerOz}
+    lastPricePerOz: null,
+    pollTimer: null,
+    failCount: 0,
+  };
+
+  const $ = id => document.getElementById(id);
+
+  // build tabs
+  const tabsEl = $('metalTabs');
+  METALS.forEach(m=>{
+    const t = document.createElement('div');
+    t.className = 'tab' + (m.symbol===state.metal ? ' active':'');
+    t.textContent = m.name;
+    t.dataset.symbol = m.symbol;
+    t.addEventListener('click', ()=>{
+      state.metal = m.symbol;
+      state.history = [];
+      state.lastPricePerOz = null;
+      [...tabsEl.children].forEach(c=>c.classList.toggle('active', c.dataset.symbol===m.symbol));
+      $('metalName').textContent = m.name;
+      fetchPrice(true);
+    });
+    tabsEl.appendChild(t);
+  });
+
+  // build currency select
+  const ccySel = $('currencySelect');
+  CURRENCIES.forEach(c=>{
+    const o = document.createElement('option');
+    o.value = c.code; o.textContent = c.code;
+    ccySel.appendChild(o);
+  });
+  ccySel.value = state.currency;
+  ccySel.addEventListener('change', ()=>{
+    state.currency = ccySel.value;
+    state.history = [];
+    state.lastPricePerOz = null;
+    fetchPrice(true);
+  });
+
+  const unitSel = $('unitSelect');
+  unitSel.value = state.unit;
+  unitSel.addEventListener('change', ()=>{
+    state.unit = unitSel.value;
+    renderCurrent();
+  });
+
+  function currencySymbol(code){
+    const c = CURRENCIES.find(x=>x.code===code);
+    return c ? c.symbol : code;
+  }
+
+  function unitFromOz(pricePerOz, unit){
+    if(unit==='oz') return pricePerOz;
+    if(unit==='g') return pricePerOz / GRAMS_PER_OZ;
+    if(unit==='g10') return (pricePerOz / GRAMS_PER_OZ) * 10;
+    if(unit==='tola') return (pricePerOz / GRAMS_PER_OZ) * GRAMS_PER_TOLA;
+    return pricePerOz;
+  }
+
+  function fmt(n){
+    if(n==null || isNaN(n)) return '—';
+    const decimals = n < 10 ? 4 : (n < 1000 ? 2 : 0);
+    return n.toLocaleString(undefined, {minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+  }
+
+  function setLive(ok){
+    const el = $('liveIndicator');
+    el.classList.toggle('stale', !ok);
+    $('liveText').textContent = ok ? 'live' : 'reconnecting';
+  }
+
+  function showError(msg){
+    const el = $('errorBanner');
+    if(!msg){ el.style.display='none'; return; }
+    el.style.display='block';
+    el.textContent = msg;
+  }
+
+  async function fetchPrice(isSwitch){
+    try{
+      const res = await fetch(`https://api.gold-api.com/price/${state.metal}/${state.currency}`);
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const data = await res.json();
+      const pricePerOz = data.price;
+      showError(null);
+      setLive(true);
+      state.failCount = 0;
+
+      const prev = state.lastPricePerOz;
+      state.lastPricePerOz = pricePerOz;
+      state.history.push({t: Date.now(), price: pricePerOz});
+      if(state.history.length > 120) state.history.shift();
+
+      renderCurrent(prev, data.updatedAt);
+    }catch(err){
+      state.failCount++;
+      setLive(false);
+      showError('Could not reach the price feed. Retrying…');
+      console.error(err);
+    }
+  }
+
+  function renderCurrent(prevPricePerOz, updatedAt){
+    const pricePerOz = state.lastPricePerOz;
+    if(pricePerOz==null) return;
+
+    const displayVal = unitFromOz(pricePerOz, state.unit);
+    $('ccySymbol').textContent = currencySymbol(state.currency);
+    $('priceValue').textContent = fmt(displayVal);
+    $('unitLabel').textContent = UNIT_LABELS[state.unit] + ' · ' + state.currency;
+
+    if(prevPricePerOz != null && prevPricePerOz !== pricePerOz){
+      const up = pricePerOz > prevPricePerOz;
+      const flip = $('priceFlip');
+      flip.classList.remove('flash-up','flash-down');
+      void flip.offsetWidth; // restart animation
+      flip.classList.add(up ? 'flash-up' : 'flash-down');
+    }
+
+    if(updatedAt){
+      try{
+        const d = new Date(updatedAt);
+        $('updatedText').textContent = 'as of ' + d.toLocaleTimeString();
+      }catch(e){}
+    }
+
+    // session change badge, based on first history point
+    if(state.history.length > 1){
+      const first = state.history[0].price;
+      const changePct = ((pricePerOz - first) / first) * 100;
+      const badge = $('changeBadge');
+      badge.classList.remove('up','down');
+      if(Math.abs(changePct) < 0.0001){
+        badge.textContent = 'session flat';
+      } else {
+        badge.classList.add(changePct>0 ? 'up':'down');
+        badge.textContent = 'session ' + (changePct>0?'+':'') + changePct.toFixed(2) + '%';
+      }
+    }
+
+    renderConversions(pricePerOz);
+    renderSparkline();
+  }
+
+  function renderConversions(pricePerOz){
+    const sym = currencySymbol(state.currency);
+    const cells = [
+      {k:'per gram', v: unitFromOz(pricePerOz,'g')},
+      {k:'per 10 grams', v: unitFromOz(pricePerOz,'g10')},
+      {k:'per tola', v: unitFromOz(pricePerOz,'tola')},
+    ];
+    const wrap = $('conversions');
+    wrap.innerHTML = '';
+    cells.forEach(c=>{
+      const cell = document.createElement('div');
+      cell.className = 'conv-cell';
+      cell.innerHTML = `<div class="k">${c.k}</div><div class="v">${sym}${fmt(c.v)}</div>`;
+      wrap.appendChild(cell);
+    });
+  }
+
+  function renderSparkline(){
+    const svg = $('sparkSvg');
+    const pts = state.history;
+    if(pts.length < 2){
+      svg.innerHTML = '';
+      $('sparkLow').textContent = 'low —';
+      $('sparkHigh').textContent = 'high —';
+      return;
+    }
+    const prices = pts.map(p=>p.price);
+    const min = Math.min(...prices), max = Math.max(...prices);
+    const range = (max - min) || 1;
+    const W = 300, H = 64, pad = 4;
+    const stepX = (W - pad*2) / (pts.length - 1);
+
+    const coords = prices.map((p,i)=>{
+      const x = pad + i*stepX;
+      const y = H - pad - ((p - min)/range) * (H - pad*2);
+      return [x,y];
+    });
+
+    const linePath = coords.map((c,i)=> (i===0?'M':'L') + c[0].toFixed(1) + ',' + c[1].toFixed(1)).join(' ');
+    const areaPath = linePath + ` L${coords[coords.length-1][0].toFixed(1)},${H} L${coords[0][0].toFixed(1)},${H} Z`;
+
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#c9a961" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#c9a961" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="${areaPath}" fill="url(#areaGrad)" stroke="none"/>
+      <path d="${linePath}" fill="none" stroke="#e8c468" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${coords[coords.length-1][0].toFixed(1)}" cy="${coords[coords.length-1][1].toFixed(1)}" r="2.5" fill="#f1d489"/>
+    `;
+
+    const sym = currencySymbol(state.currency);
+    $('sparkLow').textContent = 'low ' + sym + fmt(unitFromOz(min, state.unit));
+    $('sparkHigh').textContent = 'high ' + sym + fmt(unitFromOz(max, state.unit));
+  }
+
+  // init
+  fetchPrice(true);
+  state.pollTimer = setInterval(()=>fetchPrice(false), 30000);
+})();
+</script>
+</body>
+</html>
