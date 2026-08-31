@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Spot — Live Gold Price</title>
+<title>Spot — Live Metal Prices</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -12,27 +12,46 @@
     --panel:#15130f;
     --panel-hi:#1c1a14;
     --border:#2a2620;
-    --gold:#c9a961;
-    --gold-bright:#f1d489;
     --text:#eae4d6;
     --text-dim:#8c8672;
     --text-faint:#5c5749;
     --up:#87ab7e;
     --down:#c17b6a;
+
+    /* default accent = gold, overridden per metal via body[data-metal] */
+    --accent:#c9a961;
+    --accent-bright:#f1d489;
+    --accent-glow:rgba(201,169,97,0.08);
   }
+
+  /* per-metal palettes */
+  body[data-metal="XAU"]{
+    --accent:#c9a961; --accent-bright:#f1d489; --accent-glow:rgba(201,169,97,0.10);
+  }
+  body[data-metal="XAG"]{
+    --accent:#adb7bd; --accent-bright:#e7edf0; --accent-glow:rgba(173,183,189,0.10);
+  }
+  body[data-metal="XPT"]{
+    --accent:#8fb4c9; --accent-bright:#cfe6f2; --accent-glow:rgba(143,180,201,0.10);
+  }
+  body[data-metal="XPD"]{
+    --accent:#a79bcf; --accent-bright:#dcd3f5; --accent-glow:rgba(167,155,207,0.10);
+  }
+
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
   body{
     background:
-      radial-gradient(ellipse 900px 500px at 50% -10%, rgba(201,169,97,0.08), transparent 60%),
+      radial-gradient(ellipse 900px 500px at 50% -10%, var(--accent-glow), transparent 60%),
       var(--bg);
     color:var(--text);
     font-family:'Inter',sans-serif;
     min-height:100vh;
-    padding:28px 16px 40px;
+    padding:clamp(16px, 4vw, 40px);
     -webkit-font-smoothing:antialiased;
+    transition:background 0.4s ease;
   }
-  .wrap{max-width:640px;margin:0 auto;}
+  .wrap{max-width:640px;margin:0 auto;width:100%;}
 
   /* header */
   .brand{
@@ -40,20 +59,24 @@
     margin-bottom:22px;
     padding-bottom:16px;
     border-bottom:1px solid var(--border);
+    flex-wrap:wrap;
+    gap:10px;
   }
   .brand-mark{display:flex;align-items:baseline;gap:10px;}
   .brand-mark .glyph{
     font-family:'Fraunces',serif;font-weight:600;font-size:22px;
-    color:var(--gold-bright);
-    border:1px solid var(--gold);
+    color:var(--accent-bright);
+    border:1px solid var(--accent);
     width:32px;height:32px;
     display:flex;align-items:center;justify-content:center;
     border-radius:3px;
     font-style:italic;
+    transition:color .3s ease, border-color .3s ease;
+    flex-shrink:0;
   }
   .brand-mark h1{
     font-family:'Fraunces',serif;font-weight:500;font-style:italic;
-    font-size:21px;margin:0;color:var(--text);letter-spacing:0.2px;
+    font-size:clamp(18px, 3vw, 21px);margin:0;color:var(--text);letter-spacing:0.2px;
   }
   .brand-mark span.sub{
     font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-faint);
@@ -83,26 +106,32 @@
     color:var(--text-dim);background:var(--panel);border:1px solid var(--border);
     padding:7px 12px;border-radius:3px;cursor:pointer;user-select:none;
     transition:all .15s ease;
+    display:flex;align-items:center;gap:6px;
+  }
+  .tab .swatch{
+    width:7px;height:7px;border-radius:50%;flex-shrink:0;
   }
   .tab:hover{color:var(--text);border-color:var(--text-faint);}
-  .tab.active{color:var(--bg);background:var(--gold);border-color:var(--gold);font-weight:600;}
+  .tab.active{color:var(--bg);font-weight:600;}
 
   /* main board */
   .board{
     background:var(--panel);
     border:1px solid var(--border);
     border-radius:6px;
-    padding:28px 24px 22px;
+    padding:clamp(18px, 4vw, 28px) clamp(14px, 4vw, 24px) 22px;
     position:relative;
     overflow:hidden;
   }
   .board::before{
     content:'';position:absolute;top:0;left:0;right:0;height:2px;
-    background:linear-gradient(90deg, transparent, var(--gold), transparent);
+    background:linear-gradient(90deg, transparent, var(--accent), transparent);
     opacity:0.6;
+    transition:background .3s ease;
   }
   .board-top{
     display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;
+    flex-wrap:wrap;gap:6px;
   }
   .metal-name{
     font-family:'Fraunces',serif;font-style:italic;font-size:15px;color:var(--text-dim);
@@ -117,9 +146,9 @@
   .price-flip .price-inner{
     display:inline-block;
     font-family:'IBM Plex Mono',monospace;
-    font-size:52px;font-weight:600;
+    font-size:clamp(32px, 9vw, 52px);font-weight:600;
     letter-spacing:-1px;
-    color:var(--gold-bright);
+    color:var(--accent-bright);
     font-variant-numeric:tabular-nums;
     transform-origin:center;
     transition:color .5s ease;
@@ -132,10 +161,11 @@
     55%{transform:rotateX(90deg);}
     100%{transform:rotateX(0deg);}
   }
-  .ccy-symbol{font-family:'IBM Plex Mono',monospace;font-size:28px;color:var(--gold);font-weight:500;}
+  .ccy-symbol{font-family:'IBM Plex Mono',monospace;font-size:clamp(18px, 5vw, 28px);color:var(--accent);font-weight:500;transition:color .3s ease;}
   .change-badge{
-    font-family:'IBM Plex Mono',monospace;font-size:13px;padding:3px 8px;border-radius:3px;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;padding:3px 8px;border-radius:3px;
     background:var(--panel-hi);color:var(--text-dim);border:1px solid var(--border);
+    white-space:nowrap;
   }
   .change-badge.up{color:var(--up);border-color:rgba(135,171,126,0.35);}
   .change-badge.down{color:var(--down);border-color:rgba(193,123,106,0.35);}
@@ -160,15 +190,16 @@
     margin-top:20px;background:var(--border);border-radius:4px;overflow:hidden;
   }
   .conv-cell{
-    background:var(--panel-hi);padding:12px 10px;text-align:center;
+    background:var(--panel-hi);padding:12px 8px;text-align:center;
   }
   .conv-cell .k{
     font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-faint);
     text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;
   }
   .conv-cell .v{
-    font-family:'IBM Plex Mono',monospace;font-size:14.5px;color:var(--text);
+    font-family:'IBM Plex Mono',monospace;font-size:clamp(12px, 3vw, 14.5px);color:var(--text);
     font-variant-numeric:tabular-nums;
+    word-break:break-word;
   }
 
   /* controls */
@@ -189,14 +220,40 @@
     background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0L5 6L10 0' fill='none' stroke='%238c8672'/></svg>");
     background-repeat:no-repeat;background-position:right 10px center;
   }
-  select:focus{outline:2px solid var(--gold);outline-offset:1px;}
+  select:focus{outline:2px solid var(--accent);outline-offset:1px;}
 
+  /* footer */
   .footer{
-    margin-top:18px;text-align:center;
-    font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-faint);
-    line-height:1.7;
+    margin-top:22px;text-align:center;
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-faint);
+    line-height:1.8;
   }
-  .footer a{color:var(--text-dim);}
+  .footer .credit{
+    max-width:460px;margin:0 auto 10px;
+    font-family:'Fraunces',serif;font-style:italic;font-size:12.5px;
+    color:var(--text-dim);line-height:1.7;
+  }
+  .footer .credit b{
+    font-style:normal;color:var(--text);font-weight:500;
+  }
+  .footer .meta{
+    color:var(--text-faint);
+  }
+  .footer .social{
+    margin-top:10px;display:flex;justify-content:center;
+  }
+  .footer .social a{
+    display:inline-flex;align-items:center;gap:6px;
+    color:var(--text-dim);text-decoration:none;
+    border:1px solid var(--border);
+    padding:5px 11px;border-radius:20px;
+    transition:all .15s ease;
+    font-size:10.5px;
+  }
+  .footer .social a:hover{
+    color:var(--accent-bright);border-color:var(--accent);
+  }
+  .footer .social svg{width:13px;height:13px;flex-shrink:0;}
 
   .error-banner{
     background:rgba(193,123,106,0.1);border:1px solid rgba(193,123,106,0.3);
@@ -204,11 +261,38 @@
     padding:10px 12px;border-radius:4px;margin-bottom:14px;display:none;
   }
 
-  @media (max-width:420px){
-    .price-flip .price-inner{font-size:38px;}
-    .ccy-symbol{font-size:22px;}
+  /* ===== Responsive breakpoints ===== */
+
+  /* Tablet / iPad */
+  @media (min-width:641px) and (max-width:1024px){
+    .wrap{max-width:600px;}
+    .conversions{grid-template-columns:repeat(3,1fr);}
+  }
+
+  /* Large desktop */
+  @media (min-width:1025px){
+    .wrap{max-width:680px;}
+    .board{padding:32px 30px 26px;}
+  }
+
+  /* Phones */
+  @media (max-width:640px){
+    body{padding:14px 12px 30px;}
+    .brand{margin-bottom:16px;padding-bottom:12px;}
+    .tabs{gap:5px;}
+    .tab{padding:6px 10px;font-size:10px;}
+    .ticker-row{gap:8px;}
     .conversions{grid-template-columns:1fr 1fr;}
     .conv-cell:last-child{grid-column:1/-1;}
+    .controls{gap:8px;}
+    .field{min-width:100px;}
+  }
+
+  /* Small phones */
+  @media (max-width:380px){
+    .brand-mark span.sub{display:none;}
+    .change-badge{font-size:10.5px;padding:3px 6px;}
+    .footer .social a span.label{display:none;}
   }
 
   @media (prefers-reduced-motion: reduce){
@@ -217,12 +301,12 @@
   }
 </style>
 </head>
-<body>
+<body data-metal="XAU">
 <div class="wrap">
 
   <div class="brand">
     <div class="brand-mark">
-      <div class="glyph">Au</div>
+      <div class="glyph" id="glyphMark">Au</div>
       <div>
         <h1>Spot</h1>
         <span class="sub">Precious metals ledger</span>
@@ -279,8 +363,19 @@
   </div>
 
   <div class="footer">
-    Prices via gold-api.com · refreshes every 30s<br>
-    Session chart resets on reload · not for trading decisions
+    <div class="credit">
+      Built with <b>Claude</b>, <b>Vercel</b> &amp; <b>GitHub</b>. No pixels were harmed. No developers were hired. Just a designer who knows how to talk to machines.<br>
+      Dedicated to my lovely wife ❤️ — because she checks the gold price at least 10 times a day 😅
+    </div>
+    <div class="meta">
+      Prices via gold-api.com · refreshes every 30s · session chart resets on reload · not for trading decisions
+    </div>
+    <div class="social">
+      <a href="https://www.linkedin.com/in/himanshudotdesign/" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124zM7.114 20.452H3.56V9h3.554v11.452z"/></svg>
+        <span class="label">linkedin.com/in/himanshudotdesign</span>
+      </a>
+    </div>
   </div>
 
 </div>
@@ -288,11 +383,12 @@
 <script>
 (function(){
   const METALS = [
-    {symbol:'XAU', name:'Gold'},
-    {symbol:'XAG', name:'Silver'},
-    {symbol:'XPT', name:'Platinum'},
-    {symbol:'XPD', name:'Palladium'},
+    {symbol:'XAU', name:'Gold', color:'#c9a961'},
+    {symbol:'XAG', name:'Silver', color:'#adb7bd'},
+    {symbol:'XPT', name:'Platinum', color:'#8fb4c9'},
+    {symbol:'XPD', name:'Palladium', color:'#a79bcf'},
   ];
+  const METAL_GLYPHS = {XAU:'Au', XAG:'Ag', XPT:'Pt', XPD:'Pd'};
   const CURRENCIES = [
     {code:'INR', symbol:'₹'},
     {code:'USD', symbol:'$'},
@@ -312,7 +408,7 @@
     metal: 'XAU',
     currency: 'INR',
     unit: 'g10',
-    history: [],       // {t, pricePerOz}
+    history: [],
     lastPricePerOz: null,
     pollTimer: null,
     failCount: 0,
@@ -320,25 +416,39 @@
 
   const $ = id => document.getElementById(id);
 
-  // build tabs
   const tabsEl = $('metalTabs');
   METALS.forEach(m=>{
     const t = document.createElement('div');
     t.className = 'tab' + (m.symbol===state.metal ? ' active':'');
-    t.textContent = m.name;
+    t.style.setProperty('--tab-color', m.color);
+    if(m.symbol===state.metal){ t.style.background = m.color; t.style.borderColor = m.color; }
+    t.innerHTML = `<span class="swatch" style="background:${m.color}"></span>${m.name}`;
     t.dataset.symbol = m.symbol;
     t.addEventListener('click', ()=>{
       state.metal = m.symbol;
       state.history = [];
       state.lastPricePerOz = null;
-      [...tabsEl.children].forEach(c=>c.classList.toggle('active', c.dataset.symbol===m.symbol));
+      document.body.dataset.metal = m.symbol;
+      $('glyphMark').textContent = METAL_GLYPHS[m.symbol];
+      [...tabsEl.children].forEach(c=>{
+        const active = c.dataset.symbol===m.symbol;
+        c.classList.toggle('active', active);
+        const cm = METALS.find(x=>x.symbol===c.dataset.symbol);
+        if(active){ c.style.background = cm.color; c.style.borderColor = cm.color; c.style.color = '#0b0a08'; }
+        else { c.style.background = ''; c.style.borderColor = ''; c.style.color = ''; }
+      });
       $('metalName').textContent = m.name;
       fetchPrice(true);
     });
     tabsEl.appendChild(t);
   });
+  // apply initial active styling
+  (function(){
+    const activeTab = tabsEl.querySelector('.tab.active');
+    const m = METALS.find(x=>x.symbol===state.metal);
+    if(activeTab && m){ activeTab.style.background = m.color; activeTab.style.borderColor = m.color; activeTab.style.color = '#0b0a08'; }
+  })();
 
-  // build currency select
   const ccySel = $('currencySelect');
   CURRENCIES.forEach(c=>{
     const o = document.createElement('option');
@@ -429,7 +539,7 @@
       const up = pricePerOz > prevPricePerOz;
       const flip = $('priceFlip');
       flip.classList.remove('flash-up','flash-down');
-      void flip.offsetWidth; // restart animation
+      void flip.offsetWidth;
       flip.classList.add(up ? 'flash-up' : 'flash-down');
     }
 
@@ -440,7 +550,6 @@
       }catch(e){}
     }
 
-    // session change badge, based on first history point
     if(state.history.length > 1){
       const first = state.history[0].price;
       const changePct = ((pricePerOz - first) / first) * 100;
@@ -499,16 +608,19 @@
     const linePath = coords.map((c,i)=> (i===0?'M':'L') + c[0].toFixed(1) + ',' + c[1].toFixed(1)).join(' ');
     const areaPath = linePath + ` L${coords[coords.length-1][0].toFixed(1)},${H} L${coords[0][0].toFixed(1)},${H} Z`;
 
+    const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#c9a961';
+    const accentBright = getComputedStyle(document.body).getPropertyValue('--accent-bright').trim() || '#f1d489';
+
     svg.innerHTML = `
       <defs>
         <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#c9a961" stop-opacity="0.35"/>
-          <stop offset="100%" stop-color="#c9a961" stop-opacity="0"/>
+          <stop offset="0%" stop-color="${accent}" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
         </linearGradient>
       </defs>
       <path d="${areaPath}" fill="url(#areaGrad)" stroke="none"/>
-      <path d="${linePath}" fill="none" stroke="#e8c468" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-      <circle cx="${coords[coords.length-1][0].toFixed(1)}" cy="${coords[coords.length-1][1].toFixed(1)}" r="2.5" fill="#f1d489"/>
+      <path d="${linePath}" fill="none" stroke="${accentBright}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${coords[coords.length-1][0].toFixed(1)}" cy="${coords[coords.length-1][1].toFixed(1)}" r="2.5" fill="${accentBright}"/>
     `;
 
     const sym = currencySymbol(state.currency);
@@ -516,7 +628,6 @@
     $('sparkHigh').textContent = 'high ' + sym + fmt(unitFromOz(max, state.unit));
   }
 
-  // init
   fetchPrice(true);
   state.pollTimer = setInterval(()=>fetchPrice(false), 30000);
 })();
