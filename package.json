@@ -1,0 +1,13 @@
+{
+  "name": "gold-tracker",
+  "version": "1.0.0",
+  "description": "Spot — Live Metal Prices",
+  "type": "module",
+  "scripts": {
+    "build": "echo 'No build step required for static HTML'",
+    "dev": "echo 'Open index.html in your browser'"
+  },
+  "dependencies": {
+    "@vercel/speed-insights": "^1.0.12"
+  }
+}
